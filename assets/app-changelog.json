@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "1.9.1",
+      "publishedAt": null,
+      "body": "## Theme presets\n\n- Apply a preset directly from its action menu, alongside Rename, Overwrite and Delete."
+    },
+    {
       "version": "1.9.0",
       "publishedAt": "2026-11-26T17:41:02.495Z",
       "body": "## Theme presets\n\n- Select a preset to rename it, replace its saved settings with your current choices, or delete it. Choose **Apply** when you want to use that preset.\n- Preset menus now open beneath the card with softer glass and a slower, bouncier reveal.\n\n## Clearer release notes\n\n- App and theme changes are easier to read, with grouped headings, simple explanations, and clearer icons. The Configuration Guide now has separate installation, customization and warnings pages.\n\n## Clearer settings\n\n- Settings now share white acrylic headings, clearer icons and darker descriptions for easier reading."

@@ -21,7 +21,7 @@
   const plain=v=>(v||'').replace(/\s*!important\s*$/,'').trim();
   const imageURI=p=>plain(p.values['--main-bg']).replace(/^url\(\s*['"]?|['"]?\s*\)$/g,'');
   function message(text,error=false){const n=host?.querySelector('.preset-status');if(n){n.textContent=text;n.classList.toggle('error',error);}}
-  function buttons(){if(!host)return;host.querySelectorAll('button').forEach(b=>b.disabled=pending||api.busy());host.querySelector('.preset-apply').disabled=pending||api.busy()||!items.some(p=>p.id===selected);}
+  function buttons(){if(!host)return;host.querySelectorAll('button').forEach(b=>b.disabled=pending||api.busy());menu?.querySelectorAll('button').forEach(b=>b.disabled=pending||api.busy());}
   function choose(id){selected=id;for(const card of host.querySelectorAll('.preset-card[data-id]')){const active=card.dataset.id===id;card.classList.toggle('is-selected',active);card.querySelector('.preset-select').setAttribute('aria-pressed',String(active));}buttons();}
   const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   function menuOpen(){return !!menu&&!menu.hidden&&menu.classList.contains('is-open');}
@@ -75,7 +75,7 @@
     closeMenu();choose(p.id);if(same)return;
     ensureMenu();menuAnimations.forEach(a=>a.cancel());menuAnimations=[];menu.replaceChildren();menuAnchor=anchor;
     menu.setAttribute('aria-label',`Actions for ${p.name}`);
-    const definitions=[['Rename','pencil',()=>askRename(p)],['Overwrite','replace',askOverwrite],['Delete','trash',()=>askDelete(p)]];
+    const definitions=[['Apply','check',apply],['Rename','pencil',()=>askRename(p)],['Overwrite','replace',askOverwrite],['Delete','trash',()=>askDelete(p)]];
     for(const [index,[label,symbol,action]] of definitions.entries()){
       const row=node('button',`preset-menu-item${label==='Delete'?' is-destructive':''}`);row.type='button';row.setAttribute('role','menuitem');row.tabIndex=-1;row.append(api.icon(symbol),node('span','',label));row.addEventListener('click',()=>{if(pending||api.busy())return;closeMenu();action();});menu.append(row);
     }
@@ -168,7 +168,7 @@
     catch(e){if(themeApplied){api.render();message(companionApplied ? `Preset applied, but the launcher preview could not refresh: ${e}` : `Theme settings applied, but the True Liquid Glass request could not be saved: ${e}`,true);}else message(String(e),true);}
     finally{pending=false;api.setBusy(false);buttons();}
   }
-  function mount(container,bridge){generation++;observer?.disconnect();host=container;api=bridge;host.classList.add('presets-page');ensureMenu();host.innerHTML='<div class="preset-grid" aria-label="Saved theme presets"></div><div class="preset-actions"><p class="preset-status status" role="status"></p><button class="button primary preset-apply" type="button" disabled>Apply</button></div>';host.querySelector('.preset-apply').addEventListener('click',apply);render();}
+  function mount(container,bridge){generation++;observer?.disconnect();host=container;api=bridge;host.classList.add('presets-page');ensureMenu();host.innerHTML='<div class="preset-grid" aria-label="Saved theme presets"></div><div class="preset-actions"><p class="preset-status status" role="status"></p></div>';render();}
   async function visit(category){if(category!=='Presets'){closeMenu();return;}if(!host||pending)return;const version=++generation;message('Loading presets…');try{const loaded=await api.invoke('list_presets');if(version!==generation)return;items=loaded;if(!items.some(p=>p.id===selected))selected='';render();message('');}catch(e){if(version===generation)message(String(e),true);}}
   window.HotoriPresets={mount,visit};
 })();
