@@ -1024,3 +1024,5 @@ h2, .section-heading, .sidebar-brand strong { letter-spacing: -.025em; }
 #settings-page .settings-title {color:#fff;text-shadow:0 1px 4px #000b;}
 #settings-page .music-song-info {padding:12px 14px;border-radius:16px;background:var(--settings-heading-fill);backdrop-filter:blur(24px) saturate(115%);-webkit-backdrop-filter:blur(24px) saturate(115%);}
 @media(max-width:640px){#settings-page .setting-row {gap:14px;}#settings-page .setting-label,#settings-page .setting-hint:not(.bubble-dependency-warning){padding:10px 12px;}}
+
+.wallpaper-discord-preview.is-portrait { width:min(100%,360px); margin-inline:auto; }

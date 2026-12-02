@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "1.9.2",
+      "publishedAt": null,
+      "body": "## Portrait wallpapers\n\n- Choose a 9:16 portrait crop for Main Background when you use Discord vertically. Landscape cropping remains available, and exports keep their original pixel quality."
+    },
+    {
       "version": "1.9.1",
       "publishedAt": null,
       "body": "## Theme presets\n\n- Apply a preset directly from its action menu, alongside Rename, Overwrite and Delete."

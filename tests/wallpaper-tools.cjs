@@ -81,7 +81,7 @@ const path = require('node:path');
     const file = { name: 'landscape.png', mimeType: 'image/png', buffer: Buffer.from(data.split(',')[1], 'base64') };
     await main.locator('input[type="file"]').setInputFiles(file);
     await page.locator('#wallpaper-crop-dialog').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('#wallpaper-crop-dialog select').count(), 0, 'Main crop has no ratio menu');
+    assert.equal(await page.getByLabel('Main Background crop orientation').inputValue(), 'landscape');
     await page.locator('.crop-stage').dispatchEvent('wheel', { deltaY: -100, ctrlKey: true });
     assert.equal(await page.getByLabel('Crop zoom', { exact: true }).inputValue(), '1', 'Ctrl wheel is reserved for app zoom, not crop zoom');
     const mainCrop = await page.locator('.crop-stage').boundingBox();
@@ -214,6 +214,8 @@ const path = require('node:path');
       { width: 2559, height: 1439, type: 'image/webp', zoom: 1, expected: [2558, 1439] },
       { width: 3840, height: 2160, type: 'image/png', zoom: 1, expected: [3840, 2160] },
       { width: 3840, height: 2160, type: 'image/png', zoom: 2, expected: [1920, 1080] },
+      { width: 2160, height: 3840, type: 'image/png', zoom: 1, portrait: true, expected: [2160, 3840] },
+      { width: 3840, height: 2160, type: 'image/png', zoom: 2, portrait: true, expected: [607, 1080] },
       { width: 17, height: 10, type: 'image/png', zoom: 4, expected: [4, 2] },
       { width: 600, height: 800, type: 'image/png', zoom: 1, settings: true, expected: [600, 554] },
     ]) {
@@ -226,6 +228,7 @@ const path = require('node:path');
       const row = fixture.settings ? settings : main;
       await row.locator('input[type="file"]').setInputFiles({ name: 'resolution-source', mimeType: fixture.type, buffer: Buffer.from(source.split(',')[1], 'base64') });
       await page.locator('#wallpaper-crop-dialog').waitFor({ state: 'visible' });
+      if (fixture.portrait) await page.getByLabel('Main Background crop orientation').selectOption('portrait');
       await page.getByLabel('Crop zoom', { exact: true }).fill(String(fixture.zoom));
       await page.getByRole('button', { name: 'Use crop', exact: true }).click();
       await page.waitForFunction(() => [...document.querySelectorAll('.wallpaper-feedback')].every(el => !el.textContent.includes('Saving')) && !document.querySelector('#wallpaper-crop-dialog'));
@@ -241,7 +244,7 @@ const path = require('node:path');
         const cropped = new Image();
         cropped.src = window.importedImages[fields.find(field => field.name === (fixture.settings ? '--settings-bg' : '--main-bg')).value];
         await cropped.decode();
-        const aspect = fixture.settings ? 1398 / 1293 : 16 / 9;
+        const aspect = fixture.settings ? 1398 / 1293 : fixture.portrait ? 9 / 16 : 16 / 9;
         const width = Math.min(original.naturalWidth, original.naturalHeight * aspect) / fixture.zoom;
         const sx = Math.round((original.naturalWidth - width) / 2), sy = Math.round((original.naturalHeight - width / aspect) / 2);
         const canvas = document.createElement('canvas'); canvas.width = original.naturalWidth; canvas.height = original.naturalHeight;
@@ -253,6 +256,17 @@ const path = require('node:path');
         return actual.findIndex((value, index) => value !== expected[index]);
       }, { source, fixture });
       assert.equal(mismatch, -1, 'Every exported pixel must equal the decoded source pixel, without interpolation');
+      if (fixture.portrait) {
+        await main.getByRole('button', {name:'Crop & zoom',exact:true}).click();
+        await page.locator('#wallpaper-crop-dialog').waitFor({state:'visible'});
+        assert.equal(await page.getByLabel('Main Background crop orientation').inputValue(),'portrait','Recropping restores portrait orientation');
+        assert.equal(await page.getByLabel('Crop zoom',{exact:true}).inputValue(),String(fixture.zoom));
+        await page.getByLabel('Main Background crop orientation').selectOption('landscape');
+        await page.getByRole('button',{name:'Cancel',exact:true}).click();
+        await page.waitForFunction(()=>!document.querySelector('[data-wallpaper="main"] input[type="file"]').disabled);
+        const dimensions=await main.locator('.wallpaper-discord-preview').evaluate(e=>({portrait:e.classList.contains('is-portrait'),ratio:getComputedStyle(e).aspectRatio}));
+        assert.equal(dimensions.portrait,true,'Cancel preserves portrait preview');
+      }
     }
     const boundaryFile = Buffer.alloc(50 * 1024 * 1024);
     file.buffer.copy(boundaryFile);

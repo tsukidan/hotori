@@ -130,7 +130,7 @@
     const stage = node('canvas', 'crop-stage'); stage.tabIndex = 0;
     stage.setAttribute('aria-label', 'Crop preview. Drag to position; arrow keys also move the image.');
     const instructions = node('p', 'crop-hint', 'Drag to position. Use the slider or mouse wheel to zoom.');
-    const aspect = logo ? 1 : main ? 16 / 9 : settingsAspect;
+    let aspect = logo ? 1 : main ? (initial?.ratio === 9 / 16 ? 9 / 16 : 16 / 9) : settingsAspect;
     const zoomLabel = node('label', 'crop-control');
     const zoomHeading = node('span', 'crop-control-heading');
     const zoomValue = node('output', 'crop-zoom-value', '100%');
@@ -138,7 +138,19 @@
     const range = node('input'); range.type = 'range'; range.min = '1'; range.max = '4'; range.step = '.01'; range.value = String(initial?.zoom || 1);
     range.setAttribute('aria-label', 'Crop zoom');
     const zoomSurface = node('div', 'range-surface'), zoomTrack = node('div', 'range-track'); zoomTrack.setAttribute('aria-hidden', 'true'); zoomTrack.append(node('div', 'range-fill')); zoomSurface.append(zoomTrack, range); zoomLabel.append(zoomSurface);
-    const controls = node('div', 'crop-controls'); controls.append(zoomLabel);
+    const controls = node('div', 'crop-controls');
+    if (main && !logo) {
+      const label = node('label', 'crop-control');
+      label.append(node('span', 'crop-control-heading', 'Orientation'));
+      const orientation = node('select', 'acrylic-select'); orientation.setAttribute('aria-label', 'Main Background crop orientation');
+      for (const [value, text] of [['landscape', 'Landscape · 16:9'], ['portrait', 'Portrait · 9:16']]) {
+        const option = node('option', '', text); option.value = value; orientation.append(option);
+      }
+      orientation.value = aspect === 9 / 16 ? 'portrait' : 'landscape';
+      orientation.addEventListener('change', () => { aspect = orientation.value === 'portrait' ? 9 / 16 : 16 / 9; drag = null; draw(); });
+      label.append(orientation); controls.append(label);
+    }
+    controls.append(zoomLabel);
     const position = value => Number.isFinite(Number(value)) ? Math.max(0, Math.min(1, Number(value))) : .5;
     let x = position(initial?.x ?? .5), y = position(initial?.y ?? .5), drag;
     const geometry = () => {
@@ -361,6 +373,7 @@
         if (oldPreview) URL.revokeObjectURL(oldPreview);
         await image.decode();
         if (request !== previewRequest || current !== field.value || !root.isConnected) return;
+        if (main) { stage.style.aspectRatio = String(decoded.naturalWidth / decoded.naturalHeight); stage.classList.toggle('is-portrait', decoded.naturalHeight > decoded.naturalWidth); }
         image.hidden = false; hasPreview = true; displayedUri = current;
         stage.classList.remove('preview-ready');
         requestAnimationFrame(() => { if (request === previewRequest) stage.classList.add('preview-ready'); });
