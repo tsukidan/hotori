@@ -1026,3 +1026,11 @@ h2, .section-heading, .sidebar-brand strong { letter-spacing: -.025em; }
 @media(max-width:640px){#settings-page .setting-row {gap:14px;}#settings-page .setting-label,#settings-page .setting-hint:not(.bubble-dependency-warning){padding:10px 12px;}}
 
 .wallpaper-discord-preview.is-portrait { width:min(100%,360px); margin-inline:auto; }
+/* Permanent preview skeletons inherit the chosen theme; only real loading shimmers. */
+.is-skeleton-preview .preview-skeleton {display:inline-block;vertical-align:middle;width:var(--skeleton-width,5em);max-width:100%;height:.65em;min-height:2px;border-radius:999px;background:color-mix(in srgb,var(--preview-text,#f5f6f7) 50%,transparent);flex-shrink:1;animation:none;box-shadow:0 1px 2px #0003;}
+.is-skeleton-preview .preview-server-title .preview-skeleton,.is-skeleton-preview .preview-channel.is-active .preview-skeleton,.is-skeleton-preview .settings-preview-nav.is-selected .preview-skeleton {background:color-mix(in srgb,var(--preview-accent) 75%,white);}
+.is-skeleton-preview .preview-channel-pill,.is-skeleton-preview .preview-welcome > strong,.is-skeleton-preview .settings-preview-card-heading {min-width:0;}
+.is-skeleton-preview .preview-mention-body {display:flex;align-items:center;gap:.4em;min-width:0;}
+.is-skeleton-preview .preview-inline-mention {flex-shrink:0;}
+.is-skeleton-preview .preview-user-label {flex:1;gap:.4em;}
+.is-skeleton-preview .settings-preview-placeholder {background:color-mix(in srgb,var(--preview-text,#f5f6f7) 40%,transparent);}

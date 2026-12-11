@@ -217,6 +217,20 @@
     });
   }
 
+  // Static illustrative shapes, distinct from animated image-loading placeholders.
+  function skeletonPreview(ui) {
+    for (const avatar of ui.querySelectorAll('.preview-server,.preview-avatar,.settings-preview-avatar,.preview-welcome-hash')) avatar.replaceChildren();
+    const walker = document.createTreeWalker(ui, NodeFilter.SHOW_TEXT);
+    const labels = [];
+    while (walker.nextNode()) if (walker.currentNode.textContent.trim() && !walker.currentNode.parentElement.closest('svg')) labels.push(walker.currentNode);
+    for (const text of labels) {
+      const bar = node('span', 'preview-skeleton');
+      bar.style.setProperty('--skeleton-width', Math.max(1.4, Math.min(15, text.textContent.trim().length * .42)) + 'em');
+      text.replaceWith(bar);
+    }
+    ui.classList.add('is-skeleton-preview');
+  }
+
   function discordPreview(root, image, main) {
     if (!main) return settingsPreview(root, image);
     const stage = node('div', 'wallpaper-discord-preview'); stage.hidden = true;
@@ -256,7 +270,7 @@
     const profile = node('div', 'preview-user'); profile.append(node('span', 'preview-avatar', 'G'));
     const userLabel = node('span', 'preview-user-label'); userLabel.append(node('strong', '', 'Guest'), node('span', '', 'Online'));
     const userTools = node('span', 'preview-user-tools'); userTools.append(api.icon('mic'), api.icon('headphones'), api.icon('gear')); profile.append(userLabel, userTools);
-    ui.append(topbar, servers, channels, chat, profile); stage.append(ui); root.append(stage); previews.push(stage); return stage;
+    ui.append(topbar, servers, channels, chat, profile); skeletonPreview(ui); stage.append(ui); root.append(stage); previews.push(stage); return stage;
   }
 
   // A structural illustration only: no account details, avatars, or other
@@ -287,7 +301,7 @@
       }
       content.append(card);
     }
-    ui.append(sidebar, header, content); stage.append(ui); root.append(stage); previews.push(stage); return stage;
+    ui.append(sidebar, header, content); skeletonPreview(ui); stage.append(ui); root.append(stage); previews.push(stage); return stage;
   }
 
   function previewLoader(stage) {
@@ -320,6 +334,7 @@
       set('--preview-glass-surface', mode === 'none' ? 'transparent' : mode === 'liquid' ? `color-mix(in srgb, ${tint} 65%, transparent)` : tint);
       set('--preview-glass-subtle', mode === 'none' ? 'transparent' : `color-mix(in srgb, ${tint} ${mode === 'liquid' ? 30 : 50}%, transparent)`);
       set('--preview-accent', get('--main-color', '#5865f2'));
+      set('--preview-text', get('--secondary-ui-color', get('--text-normal', '#f5f6f7')));
       set('--preview-mention', get('--mention-glass-tint', 'rgba(88,101,242,.2)'));
       set('--preview-mention-hover', get('--mention-glass-hover', get('--mention-glass-tint', 'rgba(88,101,242,.3)')));
       set('--preview-mention-accent', get('--mention-glass-accent', '#aab4ff'));
