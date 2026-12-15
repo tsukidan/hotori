@@ -30,6 +30,8 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; width: 100vw; height: 100dvh; overflow: hidden; }
+html[data-windowed] .titlebar { padding-right: max(16px, calc(var(--window-radius, 36px) * .55)); }
+html[data-windowed] :is(.version, .now-playing) { right: max(16px, calc(var(--window-radius, 36px) * .6)); }
 button, input, select { font: inherit; }
 button { -webkit-user-select: none; user-select: none; }
 .wallpaper {

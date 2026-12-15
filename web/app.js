@@ -927,6 +927,7 @@ async function initializeTitlebar() {
   const reportError = error => message($("app").dataset.page === "settings" ? "settings-status" : "home-status", String(error), true);
   const syncMaximized = async () => {
     const maximized = await appWindow.isMaximized();
+    document.documentElement.toggleAttribute("data-windowed", !maximized);
     const button = $("window-maximize");
     const label = maximized ? "Restore" : "Maximize";
     button.title = label;

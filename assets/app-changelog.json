@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "version": "1.9.4",
+      "publishedAt": null,
+      "body": "## Window appearance\n\n- Hotori has rounder outer corners when used in a window."
+    },
+    {
       "version": "1.9.3",
       "publishedAt": null,
       "body": "## Wallpaper previews\n\n- Preview your wallpaper, colors and glass style with clean skeleton shapes instead of sample names and messages."

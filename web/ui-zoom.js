@@ -22,6 +22,7 @@
     pill.setAttribute('aria-label', `Zoom ${current}%. Click to reset to 100%.`);
     pill.title = 'Ctrl + scroll or + / − to zoom · Ctrl + 0 to reset';
     document.documentElement.dataset.uiZoom = String(current);
+    document.documentElement.style.setProperty('--window-radius', 36 * 100 / current + 'px');
   };
   async function apply() {
     if (applying) return;

@@ -35,6 +35,26 @@ const assert = require('node:assert/strict');
       return { width: size.width / scale, height: size.height / scale, maximized: await win.isMaximized() };
     });
   }
+  async function checkWallpaper(maximized) {
+    await page.waitForFunction(max => document.documentElement.hasAttribute('data-windowed') === !max, maximized);
+    const state = await page.evaluate(() => {
+      const wallpaper = document.querySelector('.wallpaper');
+      const rect = wallpaper.getBoundingClientRect();
+      return {
+        edges: [rect.left, rect.top, rect.right - innerWidth, rect.bottom - innerHeight],
+        size: getComputedStyle(wallpaper).backgroundSize,
+        clip: getComputedStyle(document.body).clipPath,
+      };
+    });
+    assert(state.edges.every(delta => Math.abs(delta) < 1), 'Wallpaper fills all four viewport edges');
+    assert.equal(state.size, 'cover');
+    assert.equal(state.clip, 'none', 'The wallpaper has no second clip');
+    const shape = execFileSync('powershell.exe', ['-NoProfile', '-Command', `
+      Add-Type -Path './tests/WindowFrame.cs'
+      [WindowFrame]::Check((Get-Process -Id ${child.pid}).MainWindowHandle)
+    `], { windowsHide: true, encoding: 'utf8' }).trim();
+    assert.equal(shape, maximized ? 'full' : 'rounded');
+  }
   async function close() {
     const exited = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error('Test window did not close')), 10000);
@@ -56,6 +76,7 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(async () => (await window.__TAURI__.window.getCurrentWindow().innerSize()).width < 1500);
     const original = await dimensions();
     assert(!original.maximized);
+    await checkWallpaper(false);
     assert.equal(await page.locator('#zoom-pill').isVisible(), false, 'Zoom indicator starts hidden');
     const zoomIs = value => page.waitForFunction(value => document.documentElement.dataset.uiZoom === String(value), value);
     await page.keyboard.press('Control+='); await zoomIs(110);
@@ -69,8 +90,10 @@ const assert = require('node:assert/strict');
     await page.keyboard.press('Control+0'); await zoomIs(100);
     for (let i = 0; i < 15; i++) await page.keyboard.press('Control+=');
     await zoomIs(200);
+    await checkWallpaper(false);
     for (let i = 0; i < 20; i++) await page.keyboard.press('Control+-');
     await zoomIs(50);
+    await checkWallpaper(false);
     await page.evaluate(() => document.querySelector('#zoom-pill').click()); await zoomIs(100);
     const pill = await page.locator('#zoom-pill').boundingBox();
     assert(Math.abs(pill.x + pill.width / 2 - await page.evaluate(() => innerWidth) / 2) < 1, 'Zoom pill remains centered at the top');
@@ -92,9 +115,11 @@ const assert = require('node:assert/strict');
     await close();
     await launch();
     assert((await dimensions()).maximized, 'Maximized windows reopen maximized');
+    await checkWallpaper(true);
     await page.evaluate(() => window.__TAURI__.window.getCurrentWindow().toggleMaximize());
     await page.waitForFunction(async () => !(await window.__TAURI__.window.getCurrentWindow().isMaximized()));
     assert.deepEqual(await dimensions(), original, 'Restoring retains the previous normal window dimensions');
+    await checkWallpaper(false);
     await page.evaluate(() => window.__TAURI__.window.getCurrentWindow().minimize());
     await page.waitForFunction(() => window.__TAURI__.window.getCurrentWindow().isMinimized());
     await close();

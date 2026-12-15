@@ -306,6 +306,8 @@ async fn app_wallpaper(app: tauri::AppHandle, state: tauri::State<'_, AppState>,
 fn show_main_window(app: tauri::AppHandle) -> Result<(), String> {
     let window = app.get_webview_window("main").ok_or("Main window unavailable.")?;
     window.show().map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    window_preferences::disable_system_backdrop(&window.as_ref().window());
     window.set_focus().map_err(|e| e.to_string())
 }
 
@@ -339,6 +341,10 @@ fn main() {
         .manage(app_updates::State::default())
         .setup(|app| {
             window_preferences::restore(app.handle());
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                window_preferences::sync_frame(&window.as_ref().window());
+            }
             app_updates::complete_startup().map_err(std::io::Error::other)?;
             // App updates deliver this embedded payload automatically. Never apply
             // it to Vencord here: a running Discord must remain untouched.
@@ -350,6 +356,14 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(windows)]
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Focused(_)) {
+                window_preferences::disable_system_backdrop(window);
+            }
+            #[cfg(windows)]
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }) {
+                window_preferences::sync_frame(window);
+            }
             if window.label() == "main" && matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
                 window_preferences::save(window.app_handle());
             }

@@ -44,6 +44,70 @@ fn config_path(app: &tauri::AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|folder| folder.join("window.json"))
 }
 
+// Windows can still paint Mica outside the HWND region. Hotori draws its
+// own backdrop, so opt out of the system material on this window only.
+#[cfg(windows)]
+pub fn disable_system_backdrop(window: &tauri::Window) {
+    use windows_sys::Win32::Graphics::Dwm::{
+        DWMSBT_NONE, DWMWA_SYSTEMBACKDROP_TYPE, DwmSetWindowAttribute,
+    };
+    if let Ok(hwnd) = window.hwnd() {
+        // Older builds without system backdrops ignore this attribute.
+        unsafe {
+            DwmSetWindowAttribute(
+                hwnd.0 as _,
+                DWMWA_SYSTEMBACKDROP_TYPE as u32,
+                std::ptr::from_ref(&DWMSBT_NONE).cast(),
+                size_of::<i32>() as u32,
+            );
+        }
+    }
+}
+
+// Window regions use outer-window coordinates, but only the client area
+// contains the wallpaper. Ignore invisible resize margins on every edge.
+#[cfg(windows)]
+pub fn sync_frame(window: &tauri::Window) {
+    use windows_sys::Win32::{
+        Foundation::{POINT, RECT},
+        Graphics::Gdi::{ClientToScreen, CreateRectRgn, CreateRoundRectRgn, DeleteObject,
+            EqualRgn, GetWindowRgn, SetWindowRgn},
+        UI::WindowsAndMessaging::{GetClientRect, GetWindowRect, IsIconic, IsZoomed},
+    };
+    let (Ok(hwnd), Ok(scale)) = (window.hwnd(), window.scale_factor()) else { return; };
+    let hwnd = hwnd.0 as _;
+    unsafe {
+        if IsIconic(hwnd) != 0 { return; }
+        let mut outer = RECT::default();
+        let mut client = RECT::default();
+        let mut origin = POINT::default();
+        if GetWindowRect(hwnd, &mut outer) == 0 || GetClientRect(hwnd, &mut client) == 0
+            || ClientToScreen(hwnd, &mut origin) == 0 || client.right <= 0 || client.bottom <= 0 {
+            return;
+        }
+        let old = CreateRectRgn(0, 0, 0, 0);
+        if old.is_null() { return; }
+        let has_region = GetWindowRgn(hwnd, old) != 0;
+        if IsZoomed(hwnd) != 0 || window.is_fullscreen().unwrap_or(false) {
+            DeleteObject(old);
+            if has_region { SetWindowRgn(hwnd, std::ptr::null_mut(), 1); }
+            return;
+        }
+        let x = origin.x - outer.left;
+        let y = origin.y - outer.top;
+        let diameter = (72.0 * scale).round() as i32;
+        // GDI excludes the last row and column of the rounded rectangle.
+        let next = CreateRoundRectRgn(x, y, x + client.right + 1, y + client.bottom + 1,
+            diameter, diameter);
+        // SetWindowRgn can trigger more resize notifications. Skip identical shapes.
+        let same = has_region && !next.is_null() && EqualRgn(old, next) != 0;
+        DeleteObject(old);
+        if !next.is_null() && (same || SetWindowRgn(hwnd, next, 1) == 0) {
+            DeleteObject(next); // A successful SetWindowRgn transfers ownership.
+        }
+    }
+}
+
 pub fn restore(app: &tauri::AppHandle) {
     let Some(window) = app.get_webview_window("main") else { return; };
     let Some(path) = config_path(app) else { return; };
